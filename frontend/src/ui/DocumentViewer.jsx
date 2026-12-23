@@ -25,6 +25,6 @@ export function DocumentViewer({ id, document: file }) {
   else if (state.text !== null) body = <pre className="viewer-text">{state.text}</pre>;
   else if (file.mime.startsWith('image/')) body = <div className="viewer-image"><img src={state.url} alt={file.filename} /></div>;
   else if (navigator.pdfViewerEnabled === false) body = <div className="viewer-message"><p>This browser shows PDFs in their own tab.</p>{open}</div>;
-  else body = <iframe className="viewer-frame" src={`${state.url}#view=FitH`} title={file.filename} />;
+  else body = <iframe className="viewer-frame" src={`${state.url}#navpanes=0&view=FitH`} title={file.filename} />;
   return <Card flush title={<>{file.filename} <small className="muted">{formatBytes(file.size)}</small></>} action={open}>{body}</Card>;
 }

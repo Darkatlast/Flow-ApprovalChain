@@ -53,7 +53,7 @@ export function DecisionDialog({ request, decision, onClose }) {
   if (stage === 'done') {
     return (
       <Dialog title={title} onClose={onClose}>
-        <div className="outcome"><CircleCheck size={44} className="good-text" aria-hidden="true" /><h3 role="status">{approving ? 'Approved and signed' : 'Rejected and signed'}</h3><p>Your signature is timestamped and recorded in the audit chain.</p><Button onClick={onClose}>Done</Button></div>
+        <div className="outcome"><CircleCheck size={44} className="good-text" aria-hidden="true" /><div role="status"><h3>{approving ? 'Approved and signed' : 'Rejected and signed'}</h3></div><p>Your signature is timestamped and recorded in the audit chain.</p><Button onClick={onClose}>Done</Button></div>
       </Dialog>
     );
   }

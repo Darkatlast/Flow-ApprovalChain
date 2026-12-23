@@ -17,8 +17,9 @@ export function DemoAuthenticator() {
   if (!config.demoMode) return <main className="splash"><Empty title="This page only exists in demo mode" /></main>;
   return (
     <div className="public public-narrow">
-      <header><Logo /><span>Demo authenticator</span></header>
+      <header><Logo /><span>Demo mode</span></header>
       <main>
+        <h1>Demo authenticator</h1>
         <Notice title="This page stands in for each person’s phone">It exists only in demo mode. In real use, codes live in an app on the approver’s own device.</Notice>
         <Loaded load={load}>
           {({ people, secondsLeft }) => (

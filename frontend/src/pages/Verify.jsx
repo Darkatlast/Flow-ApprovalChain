@@ -34,7 +34,8 @@ function Lookup() {
   const navigate = useNavigate();
   const [value, setValue] = useState('');
   return (
-    <Card title="Verify an approval">
+    <Card>
+      <h1>Verify an approval</h1>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); navigate(`/verify/${encodeURIComponent(value.trim().split('/').pop())}`); }}>
         <p className="muted">Paste the verification link or code from an approval certificate, or scan its QR code. You do not need an account.</p>
         <Input label="Link or code" required value={value} onChange={(e) => setValue(e.target.value)} />

@@ -49,13 +49,13 @@ function AlertRow({ alert, onReview }) {
 function PeopleTable({ people }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-stack">
         <thead><tr><th>Person</th><th className="num">Alerts</th><th>Score</th></tr></thead>
         <tbody>
           {people.map((p) => (
             <tr key={p.id}>
-              <td>{p.name}<small>{ROLES[p.role]}, {p.department}</small></td><td className="num">{p.alerts}</td>
-              <td><span className="meter-row"><meter className={`meter meter-${p.level}`} min="0" max="100" value={p.score} aria-label={`Risk score of ${p.name}`} /><span className="meter-value">{p.score}</span><LevelBadge level={p.level} /></span></td>
+              <td data-label="Person">{p.name}<small>{ROLES[p.role]}{p.department !== ROLES[p.role] && `, ${p.department}`}</small></td><td data-label="Alerts" className="num">{p.alerts}</td>
+              <td data-label="Score"><span className="meter-row"><meter className={`meter meter-${p.level}`} min="0" max="100" value={p.score} aria-label={`Risk score of ${p.name}`} /><span className="meter-value">{p.score}</span><LevelBadge level={p.level} /></span></td>
             </tr>
           ))}
         </tbody>

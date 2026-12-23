@@ -17,7 +17,7 @@ export function Overview() {
 
   return (
     <>
-      <PageHead title={`Hello, ${user.name.split(' ')[0]}`} action={newRequest('primary')}>{user.title}, {user.department}</PageHead>
+      <PageHead title={`Hello, ${user.name.split(' ')[0]}`} action={newRequest('primary')}>{user.title}</PageHead>
       {approver && !enrolled && (
         <Notice tone="warning" title="Set up an identity check before you approve anything" action={<Link className="button button-secondary" to="/account">Set up</Link>}>
           Each decision needs a passkey or a code from an authenticator app.

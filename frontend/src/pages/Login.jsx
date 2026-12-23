@@ -8,7 +8,7 @@ import { Button, ErrorNotice, Input, Notice } from '../ui/index.jsx';
 import { Logo } from '../ui/Logo.jsx';
 
 const POINTS = [
-  [Fingerprint, 'Every approver proves who they are', 'A passkey or authenticator code for each decision, not just at sign-in.'],
+  [Fingerprint, 'Every approver proves who they are', 'A passkey or authenticator code for each decision, not only when signing in.'],
   [Stamp, 'Every decision is signed and timestamped', 'Bound to the exact document, down to the last byte.'],
   [Link2, 'Every action joins an unbroken chain', 'Change one record and the chain shows where.'],
 ];
@@ -25,7 +25,7 @@ export function Login() {
 
   return (
     <div className="login">
-      <section className="login-story">
+      <aside className="login-story" aria-label="About ApprovalChain">
         <Logo size={30} />
         <div>
           <h1>Approvals that stand up to scrutiny</h1>
@@ -34,7 +34,7 @@ export function Login() {
           </ul>
         </div>
         <p>Holding a certificate? <Link to="/verify">Verify an approval</Link></p>
-      </section>
+      </aside>
       <main className="login-panel">
         <form onSubmit={(e) => { e.preventDefault(); run(email, password); }}>
           <h2>Sign in</h2>
