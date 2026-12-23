@@ -1,0 +1,17 @@
+# Throwaway MongoDB for `npm test`. Same init script and same restricted account as the real stack.
+name: approvalchain-test
+services:
+  mongo:
+    image: mongo:8
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: test-root
+      MONGO_APP_PASSWORD: test-app
+    ports: ["127.0.0.1:27018:27017"]
+    volumes: ["./infra/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro"]
+    tmpfs: ["/data/db", "/data/configdb"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u approvalchain -p test-app --authenticationDatabase admin --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
+      interval: 2s
+      retries: 40
