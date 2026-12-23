@@ -1,5 +1,7 @@
 # Flow ApprovalChain
 
+![Flow ApprovalChain: every decision is signed, self-approval is blocked, any change is detected. Shown with the administrator's security page.](docs/banner.png)
+
 Tamper-proof approvals and e-signatures.
 
 A request climbs a chain of approvers. Each approver proves who they are again for each decision, each decision is signed and timestamped, and every action lands in a hash-chained audit trail. Anyone holding the certificate can check an approval without an account, and without trusting this application.
