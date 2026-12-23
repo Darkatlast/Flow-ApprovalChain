@@ -172,7 +172,25 @@ test('a new person is created, forced to change password, and sets up an authent
   await expect(page.getByAltText(/QR code/)).toBeVisible();
 });
 
-for (const [name, viewport] of [['desktop', { width: 1366, height: 860 }], ['phone', { width: 390, height: 844 }]]) {
+test('the theme follows the system until someone chooses, and the choice survives a reload', async ({ browser }) => {
+  const page = await as(browser, 'employee', { colorScheme: 'dark' });
+  const brightness = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor.match(/\d+/g).slice(0, 3).reduce((a, b) => a + Number(b), 0));
+  expect(await brightness()).toBeLessThan(200);
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  expect(await brightness()).toBeGreaterThan(600);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Light theme' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await brightness()).toBeGreaterThan(600);
+  await page.getByRole('button', { name: 'System theme' }).click();
+  expect(await brightness()).toBeLessThan(200);
+});
+
+const SCREENS = {
+  desktop: { viewport: { width: 1366, height: 860 } },
+  'desktop in dark': { viewport: { width: 1366, height: 860 }, colorScheme: 'dark' },
+  phone: { viewport: { width: 390, height: 844 } },
+};
+for (const [name, screen] of Object.entries(SCREENS)) {
   test(`every page on a ${name} fits the screen and passes the accessibility audit`, async ({ browser }) => {
     test.setTimeout(150_000);
     const check = async (page, where) => {
@@ -182,10 +200,10 @@ for (const [name, viewport] of [['desktop', { width: 1366, height: 860 }], ['pho
       expect.soft(violations.map((v) => `${where}: ${v.id} ${v.nodes[0].html}`)).toEqual([]);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${where}.png`, fullPage: true });
     };
-    const visitor = await (await browser.newContext({ viewport })).newPage();
+    const visitor = await (await browser.newContext(screen)).newPage();
     for (const [where, url] of [['login', '/'], ['verify', '/verify'], ['authenticator', '/demo/authenticator']]) { await visitor.goto(url); await check(visitor, where); }
 
-    const admin = await as(browser, 'admin', { viewport });
+    const admin = await as(browser, 'admin', screen);
     for (const where of ['security', 'requests', 'audit', 'policies', 'users', 'delegations', 'account']) { await admin.goto(`/${where}`); await check(admin, where); }
     await admin.goto('/requests?status=approved');
     await admin.locator('.row-link').last().click();
@@ -195,7 +213,7 @@ for (const [name, viewport] of [['desktop', { width: 1366, height: 860 }], ['pho
     await expect(visitor.locator('.verdict')).toBeVisible();
     await check(visitor, 'verdict');
 
-    const manager = await as(browser, 'manager', { viewport });
+    const manager = await as(browser, 'manager', screen);
     for (const where of ['overview', 'requests/new', 'delegations']) { await manager.goto(`/${where}`); await check(manager, where.replace('/', '-')); }
     await manager.getByRole('button', { name: 'Delegate', exact: true }).click();
     await check(manager, 'delegate-dialog');

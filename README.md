@@ -47,6 +47,10 @@ docker compose down -v     # stop and delete everything
 
 ![The security page](docs/screenshots/security.png)
 
+The interface has light and dark themes. It follows your system until you choose one with the switch in the sidebar.
+
+![The security page in the dark theme](docs/screenshots/security-dark.png)
+
 ---
 
 ## How the brief is covered
@@ -146,7 +150,7 @@ cd e2e && npm ci && npx playwright test
 ```
 
 - **134 API tests** include attacks on the stored data using the database root account.
-- **8 browser tests** cover the full chain, a passkey approval and tampering, and run an axe accessibility check on every page at desktop and phone widths.
+- **10 browser tests** cover the full chain, a passkey approval and tampering, and run an axe accessibility check on every page: desktop in both themes, and phone.
 - **Browser tests add data.** Run `docker compose down -v && ./start.sh` afterwards for a clean demo.
 
 Scan the running demo with OWASP ZAP:

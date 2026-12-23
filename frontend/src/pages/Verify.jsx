@@ -7,6 +7,7 @@ import { Chain } from '../ui/Chain.jsx';
 import { CheckList } from '../ui/CheckList.jsx';
 import { Button, Card, Facts, Hash, Input, Notice, StatusBadge } from '../ui/index.jsx';
 import { Logo } from '../ui/Logo.jsx';
+import { ThemeSwitch } from '../ui/ThemeSwitch.jsx';
 
 /** Hashes the visitor's own copy in their browser. The file never leaves their computer. */
 function CompareFile({ expected }) {
@@ -94,7 +95,7 @@ export function Verify() {
   else if (publicId) body = load.data ? <Result data={load.data} /> : <div className="viewer-message" aria-busy="true"><span className="spinner" /></div>;
   return (
     <div className="public">
-      <header><Link to="/"><Logo /></Link><span>Public verification</span></header>
+      <header><Link to="/"><Logo /></Link><span>Public verification</span><ThemeSwitch /></header>
       <main>{body}</main>
     </div>
   );

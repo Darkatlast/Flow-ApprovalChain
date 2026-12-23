@@ -6,6 +6,7 @@ import { useAction, useLoad, useTitle } from '../hooks.js';
 import { useSession } from '../session.jsx';
 import { Button, ErrorNotice, Input, Notice } from '../ui/index.jsx';
 import { Logo } from '../ui/Logo.jsx';
+import { ThemeSwitch } from '../ui/ThemeSwitch.jsx';
 
 const POINTS = [
   [Fingerprint, 'Every approver proves who they are', 'A passkey or authenticator code for each decision, not only when signing in.'],
@@ -33,7 +34,7 @@ export function Login() {
             {POINTS.map(([Icon, title, text]) => <li key={title}><Icon size={22} aria-hidden="true" /><div><strong>{title}</strong><p>{text}</p></div></li>)}
           </ul>
         </div>
-        <p>Holding a certificate? <Link to="/verify">Verify an approval</Link></p>
+        <div className="login-foot"><p>Holding a certificate? <Link to="/verify">Verify an approval</Link></p><ThemeSwitch /></div>
       </aside>
       <main className="login-panel">
         <form onSubmit={(e) => { e.preventDefault(); run(email, password); }}>

@@ -6,6 +6,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { APPROVER_ROLES, ROLES } from '../format.js';
 import { useSession } from '../session.jsx';
 import { Logo } from './Logo.jsx';
+import { ThemeSwitch } from './ThemeSwitch.jsx';
 
 const item = (to, label, icon) => ({ to, label, icon });
 
@@ -47,6 +48,7 @@ export function Layout() {
         <div className="sidebar-foot">
           {config.demoMode && <a className="nav-link" href="/demo/authenticator" target="_blank" rel="noreferrer"><Smartphone size={18} aria-hidden="true" />Demo authenticator</a>}
           {link(item('/account', 'My account', UserRound))}
+          <ThemeSwitch />
           <div className="who">
             <div><strong>{user.name}</strong><span>{user.title || ROLES[user.role]}</span></div>
             <button type="button" className="icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
