@@ -6,6 +6,7 @@ import { TsaClient } from '../lib/tsa.js';
 import { Attempts } from './attempts.js';
 import { Audit } from './audit.js';
 import { Delegations } from './delegations.js';
+import { Evidence } from './evidence.js';
 import { Mfa } from './mfa.js';
 import { Policies } from './policies.js';
 import { Requests } from './requests.js';
@@ -33,6 +34,7 @@ export async function createServices(config) {
   s.delegations = new Delegations(s);
   s.risk = new Risk(s);
   s.requests = new Requests(s);
+  s.evidence = new Evidence(s);
   s.close = async () => { eventLog.close(); await db.close(); };
   return s;
 }

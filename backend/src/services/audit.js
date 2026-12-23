@@ -5,7 +5,10 @@ export const GENESIS = '0'.repeat(64);
 export const eventHash = ({ seq, ts, actor, action, target, details, ip, prevHash }) =>
   sha256(canonicalJson({ seq, ts, actor, action, target, details, ip, prevHash }));
 
-const sealPayload = ({ seq, headHash, reason, ts }) => canonicalJson({ seq, headHash, reason, ts });
+/** The exact text the platform signs. */
+export const sealPayload = ({ seq, headHash, reason, ts }) => canonicalJson({ seq, headHash, reason, ts });
+
+const sealDigest = (seal) => sha256(Buffer.from(seal.signature, 'base64'));
 
 /**
  * Hash-chained, append-only audit trail. Every event carries the hash of the one before it.
@@ -63,10 +66,16 @@ export class Audit {
     if (!head) return null;
     const seal = { seq: head.seq, headHash: head.hash, reason, ts: new Date() };
     seal.signature = this.#keys.signAsPlatform(sealPayload(seal));
-    const stamp = await this.#tsa.stamp(sha256(seal.signature));
+    const stamp = await this.#tsa.stamp(sealDigest(seal));
     Object.assign(seal, { tsToken: stamp.token, tsTime: stamp.time });
     await this.#db.collection('seals').insertOne(seal);
     return seal;
+  }
+
+  /** Seal whatever was added since the last seal. Runs on a timer, so quiet periods are covered too. */
+  async sealIfNeeded() {
+    const [head, seal] = await Promise.all([this.head(), this.#db.collection('seals').findOne({}, { sort: { seq: -1 } })]);
+    return head && head.seq > (seal?.seq ?? 0) ? this.sealHead('periodic') : null;
   }
 
   /** Recompute everything. `brokenAt` is the first sequence number that cannot be trusted. */
@@ -93,7 +102,7 @@ export class Audit {
     for (const seal of seals) {
       if (seal.seq >= expectedSeq) return fail(expectedSeq, `Events after ${expectedSeq - 1} were removed; a signed seal covers event ${seal.seq}`);
       const signed = this.#keys.verifyPlatform(sealPayload(seal), seal.signature);
-      const stamped = signed && (await this.#tsa.verify(sha256(seal.signature), seal.tsToken)).ok;
+      const stamped = signed && (await this.#tsa.verify(sealDigest(seal), seal.tsToken)).ok;
       if (!stamped) return fail(seal.seq, `The seal over event ${seal.seq} is not genuine`);
     }
     return result;

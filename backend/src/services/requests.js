@@ -11,11 +11,12 @@ const signatureBytes = (step) => Buffer.from(step.signature, 'base64');
 const personRef = (user) => user && { id: String(user._id), name: user.name, email: user.email, title: user.title };
 
 /** Everything the submitter asked for, fixed at submission. Any later change gives another hash. */
-export const contentHash = (r) => sha256(canonicalJson({
+export const contentText = (r) => canonicalJson({
   ref: r.ref, title: r.title, category: r.category, department: r.department, amount: r.amount, currency: r.currency,
   description: r.description, document: r.document, submittedBy: r.submittedBy, createdAt: r.createdAt, policy: r.policy,
   chain: r.steps.map(({ role, label, sameDepartment }) => ({ role, label, sameDepartment })),
-}));
+});
+export const contentHash = (r) => sha256(contentText(r));
 
 /** The exact text an approver signs. Includes the previous signature, so steps cannot be reordered. */
 export const signedPayload = (r, index, step) => canonicalJson({

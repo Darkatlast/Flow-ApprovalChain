@@ -8,6 +8,8 @@ import { TsaUnavailable } from './lib/tsa.js';
 import { accountRoutes } from './routes/account.js';
 import { authRoutes } from './routes/auth.js';
 import { delegationRoutes } from './routes/delegations.js';
+import { demoRoutes } from './routes/demo.js';
+import { oidcRoutes } from './routes/oidc.js';
 import { policyRoutes } from './routes/policies.js';
 import { requestRoutes } from './routes/requests.js';
 import { auditRoutes, securityRoutes } from './routes/security.js';
@@ -50,6 +52,8 @@ export function createApp(services) {
     demoMode: config.demoMode, currency: config.currency, sso: config.oidc && { label: config.oidc.label },
   }));
   app.use('/api/auth', authRoutes(services));
+  if (config.oidc) app.use('/api/auth/oidc', oidcRoutes(services));
+  if (config.demoMode) app.use('/api/demo', demoRoutes(services));
   app.use('/api/account', accountRoutes(services));
   app.use('/api/users', userRoutes(services));
   app.use('/api/policies', policyRoutes(services));
@@ -57,6 +61,7 @@ export function createApp(services) {
   app.use('/api/requests', requestRoutes(services));
   app.use('/api/security', securityRoutes(services));
   app.use('/api/audit', auditRoutes(services));
+  app.get('/api/verify/:publicId', async (req, res) => res.json(await services.evidence.publicView(req.params.publicId)));
 
   app.use((_req, _res, next) => next(new AppError(404, 'not_found', 'Not found.')));
 
