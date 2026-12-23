@@ -11,14 +11,16 @@ export class Attempts {
     return entry?.count ?? 0;
   }
 
+  /** Record a failure and return how many there now are. */
   async fail(key) {
     const now = new Date();
     await this.collection.deleteOne({ _id: key, expiresAt: { $lte: now } });
-    await this.collection.updateOne(
+    const { count } = await this.collection.findOneAndUpdate(
       { _id: key },
       { $inc: { count: 1 }, $set: { expiresAt: new Date(now.getTime() + WINDOW_MS) } },
-      { upsert: true },
+      { upsert: true, returnDocument: 'after' },
     );
+    return count;
   }
 
   clear(key) {

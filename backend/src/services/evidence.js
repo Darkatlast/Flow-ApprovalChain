@@ -39,6 +39,7 @@ export class Evidence {
       this.requests.events.find({ target: id }).sort({ seq: 1 }).project({ _id: 0 }).toArray(),
       readFile(this.tsa.caFile),
     ]);
+    if (!document) throw new AppError(409, 'document_missing', 'The stored document is gone, so there is no complete evidence to export.');
     const files = new Map([
       ['README.txt', await asset('README.txt')],
       ['certificate.pdf', await renderCertificate({ request, verification, verifyUrl: this.verifyUrl(request) })],

@@ -116,3 +116,18 @@ describe('authenticator enrolment', () => {
     expect(options.body.authenticatorSelection.userVerification).toBe('required');
   });
 });
+
+test('guessing codes in parallel does not get round the limit of five', async () => {
+  const { mfa, attempts } = w.services;
+  const user = await w.services.users.byId(w.people.nadia._id);
+  await attempts.clear(`mfa-lock:${user._id}`);
+  const results = await Promise.allSettled(Array.from({ length: 30 }, () => mfa.verifyTotp(user, '000000')));
+  expect(results.filter((r) => r.reason?.code === 'wrong_code').length).toBeLessThanOrEqual(5);
+  expect(results.filter((r) => r.reason?.code === 'mfa_locked').length).toBeGreaterThanOrEqual(25);
+});
+
+test('an account an administrator just created counts as recently reset', async () => {
+  const admin = await w.as('admin');
+  const { body } = await admin.post('/api/users', { name: 'Quick Hire', email: 'quick@example.test', role: 'director', department: 'Executive', title: 'Director' });
+  expect((await w.services.users.byId(body.user.id)).credentialResetAt).toBeInstanceOf(Date);
+});

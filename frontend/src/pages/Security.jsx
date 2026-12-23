@@ -55,7 +55,7 @@ function PeopleTable({ people }) {
           {people.map((p) => (
             <tr key={p.id}>
               <td data-label="Person">{p.name}<small>{ROLES[p.role]}{p.department !== ROLES[p.role] && `, ${p.department}`}</small></td><td data-label="Alerts" className="num">{p.alerts}</td>
-              <td data-label="Score"><span className="meter-row"><meter className={`meter meter-${p.level}`} min="0" max="100" value={p.score} aria-label={`Risk score of ${p.name}`} /><span className="meter-value">{p.score}</span><LevelBadge level={p.level} /></span></td>
+              <td data-label="Score"><span className="meter-row"><span className={`meter meter-${p.level}`} role="meter" aria-label={`Risk score of ${p.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.score}><i style={{ width: `${p.score}%` }} /></span><span className="meter-value">{p.score}</span><LevelBadge level={p.level} /></span></td>
             </tr>
           ))}
         </tbody>

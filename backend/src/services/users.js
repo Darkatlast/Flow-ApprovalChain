@@ -48,12 +48,12 @@ export class Users {
     return this.collection.find(filter).sort({ name: 1 }).toArray();
   }
 
-  async create({ name, email, role, department, title, password, mustChangePassword = false }) {
+  async create({ name, email, role, department, title, password, mustChangePassword = false, credentialResetAt = null }) {
     const _id = new ObjectId();
     const user = {
       _id, name, email: email.toLowerCase(), role, department, title, active: true,
       passwordHash: await hashPassword(password), mustChangePassword,
-      totp: null, passkeys: [], credentialResetAt: null, createdAt: new Date(),
+      totp: null, passkeys: [], credentialResetAt, createdAt: new Date(),
     };
     user.signing = await this.keys.issue(ownerOf(user), { commonName: name, email: user.email });
     try {

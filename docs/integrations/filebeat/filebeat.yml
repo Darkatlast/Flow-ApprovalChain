@@ -1,0 +1,16 @@
+# Ships the audit trail to Elasticsearch. Fields already follow the Elastic Common Schema.
+filebeat.inputs:
+  - type: filestream
+    id: approvalchain-audit
+    paths:
+      - /var/lib/docker/volumes/approvalchain_audit-log/_data/audit.log
+    parsers:
+      - ndjson:
+          target: ""
+          expand_keys: true
+          overwrite_keys: true
+          add_error_key: true
+
+output.elasticsearch:
+  hosts: ["${ELASTICSEARCH_URL}"]
+  api_key: "${ELASTICSEARCH_API_KEY}"

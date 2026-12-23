@@ -280,15 +280,10 @@ details[open] > summary { margin-bottom: 14px; }
 .signals li:last-child { border-bottom: 0; font-weight: 600; }
 .meter-row { display: flex; align-items: center; gap: 10px; }
 .meter-value { min-width: 1.8em; text-align: right; font-variant-numeric: tabular-nums; }
-.meter { width: 84px; height: 8px; border: 0; border-radius: 4px; background: #e6ebf1; appearance: none; }
-.meter::-webkit-meter-inner-element { display: block; height: 8px; }
-.meter::-webkit-meter-bar { height: 8px; border: 0; border-radius: 4px; background: #e6ebf1; }
-.meter::-webkit-meter-optimum-value { border-radius: 4px; background: var(--good); }
-.meter::-moz-meter-bar { border-radius: 4px; background: var(--good); }
-.meter-medium::-webkit-meter-optimum-value { background: #c27a10; }
-.meter-medium::-moz-meter-bar { background: #c27a10; }
-.meter-high::-webkit-meter-optimum-value { background: var(--bad); }
-.meter-high::-moz-meter-bar { background: var(--bad); }
+.meter { width: 84px; height: 8px; border-radius: 4px; background: #e6ebf1; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: var(--good); }
+.meter-medium i { background: #c27a10; }
+.meter-high i { background: var(--bad); }
 .legend { display: flex; gap: 18px; margin-bottom: 10px; color: var(--muted); font-size: 0.88rem; }
 .legend span, .tooltip span { display: flex; align-items: center; gap: 7px; }
 .swatch { width: 10px; height: 10px; border-radius: 3px; }

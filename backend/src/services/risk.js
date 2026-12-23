@@ -12,7 +12,7 @@ const SIGNALS = {
   new_location: [15, 'First decision from this network address'],
   burst: [20, 'More than five decisions in ten minutes'],
   unusual_amount: [20, 'Amount is over three times this approver’s average'],
-  recent_credential_reset: [35, 'Sign-in details were reset in the last 24 hours'],
+  recent_credential_reset: [35, 'An administrator set or reset their sign-in in the last 24 hours'],
   mfa_failures: [30, 'Several failed identity checks just before'],
   near_threshold: [25, 'Amount is just under the limit for a stricter policy'],
   self_approval: [40, 'Tried to approve their own request'],

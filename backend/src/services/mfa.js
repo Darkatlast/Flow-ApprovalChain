@@ -48,11 +48,12 @@ export class Mfa {
 
   async #guard(user, check) {
     const lock = `mfa-lock:${user._id}`;
-    if ((await this.attempts.count(lock)) >= MAX_FAILURES) {
+    // Count the attempt before checking it: guesses sent in parallel must not all see "four so far".
+    if ((await this.attempts.count(lock)) >= MAX_FAILURES || (await this.attempts.fail(lock)) > MAX_FAILURES) {
       throw new AppError(429, 'mfa_locked', 'Too many failed attempts. Try again in 15 minutes.');
     }
     if (await check()) return this.attempts.clear(lock);
-    await Promise.all([this.attempts.fail(lock), this.attempts.fail(`mfa-recent:${user._id}`)]);
+    await this.attempts.fail(`mfa-recent:${user._id}`);
     return false;
   }
 

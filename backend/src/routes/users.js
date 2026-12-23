@@ -22,7 +22,7 @@ export function userRoutes(services) {
   router.post('/', async (req, res) => {
     const person = Person.parse(req.body);
     const temporaryPassword = randomToken(12);
-    const user = await users.create({ ...person, password: temporaryPassword, mustChangePassword: true });
+    const user = await users.create({ ...person, password: temporaryPassword, mustChangePassword: true, credentialResetAt: new Date() });
     await log(req, 'user.created', String(user._id), person);
     res.status(201).json({ user: publicUser(user), temporaryPassword });
   });

@@ -7,6 +7,14 @@ const DEMO_IP = '127.0.0.1';
 
 /** Create the first administrator on an empty system. Never touches an existing one. */
 export async function ensureAdmin({ config, users, audit, db }) {
+  const people = db.main.collection('users');
+  const hasDemoAccounts = Boolean(await people.findOne({ demo: true }));
+  if (!config.demoMode && hasDemoAccounts) {
+    throw new Error('This database holds demo accounts whose password is public. Start real use on an empty database: docker compose down -v');
+  }
+  if (config.demoMode && !hasDemoAccounts && (await people.findOne())) {
+    throw new Error('This database holds real accounts, so demo mode will not start on it.');
+  }
   if (await db.main.collection('users').findOne({ role: 'admin' })) return;
   const admin = await users.create({
     ...config.admin, name: 'Platform Admin', role: 'admin', department: 'Security', title: 'Platform administrator',
@@ -91,6 +99,10 @@ export async function seedDemo(services) {
   const { config, db, users, policies, requests, mfa, vault, audit } = services;
   const meta = db.main.collection('meta');
   if (await meta.findOne({ _id: 'demo-seeded' })) return;
+  if (await meta.findOne({ _id: 'demo-started' })) {
+    throw new Error('The sample data was interrupted halfway. Start over with an empty database: docker compose down -v');
+  }
+  await meta.insertOne({ _id: 'demo-started', at: new Date() });
 
   const admin = await users.collection.findOne({ role: 'admin' });
   for (const item of POLICIES) await policies.create(item, admin, DEMO_IP);

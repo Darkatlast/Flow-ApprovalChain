@@ -3,6 +3,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { contentHash } from '../src/services/requests.js';
 import { tempDir } from './helpers.js';
 import { PDF, createWorld } from './world.js';
 
@@ -52,6 +53,74 @@ describe('evidence pack', () => {
     else appendFileSync(target, 'x');
     await run('bash', ['-c', 'cut -c67- MANIFEST.sha256 | xargs -d "\\n" sha256sum > m && mv m MANIFEST.sha256'], { cwd: dir });
     expect((await verify(dir)).code).not.toBe(0);
+  });
+});
+
+describe('an incomplete or misleading pack', () => {
+  test('states the outcome', async () => {
+    expect((await verify(await unpack())).stdout).toContain('OUTCOME: approved, 2 of 2 steps');
+  });
+
+  test('fails when a decision was left out', async () => {
+    const dir = await unpack();
+    await run('bash', ['-c', 'rm -r decisions/step-2 && sed -i /step-2/d MANIFEST.sha256'], { cwd: dir });
+    const result = await verify(dir);
+    expect(result.code).not.toBe(0);
+    expect(result.stdout).toContain('incomplete');
+  });
+
+  test('fails when one decision is passed off as another step', async () => {
+    const dir = await unpack();
+    await run('bash', ['-c', 'rm -r decisions/step-2 && cp -r decisions/step-1 decisions/step-2 && find . -type f ! -name MANIFEST.sha256 ! -name pack.zip -printf "%P\\0" | xargs -0 sha256sum > m && mv m MANIFEST.sha256'], { cwd: dir });
+    expect((await verify(dir)).code).not.toBe(0);
+  });
+});
+
+describe('a stored record that was changed in the database', () => {
+  const stored = () => w.root.db('approvalchain').collection('requests');
+  const publicCheck = async (link) => (await w.anonymous().get(`/api/verify/${link}`));
+
+  /** Change the record, look at the public page, then put the record back. */
+  async function whenChanged(_id, change) {
+    const before = await stored().findOne({ _id });
+    await stored().updateOne({ _id }, change);
+    const result = await publicCheck(before.publicId);
+    await stored().replaceOne({ _id }, before);
+    expect((await publicCheck(before.publicId)).body.verification.ok).toBe(true);
+    return result;
+  }
+
+  test('an approval nobody signed is not genuine', async () => {
+    const pending = w.id((await sara.submit()).body.id);
+    const { body } = await whenChanged(pending, { $set: { status: 'approved', closedAt: new Date() } });
+    expect(body.verification.ok).toBe(false);
+    expect(body.verification.checks.find((c) => c.id === 'outcome').ok).toBe(false);
+  });
+
+  test('neither is one whose chain was emptied and hashed again', async () => {
+    const _id = w.id((await sara.submit()).body.id);
+    const request = await stored().findOne({ _id });
+    const { body } = await whenChanged(_id, { $set: { steps: [], status: 'approved', closedAt: new Date(), contentHash: contentHash({ ...request, steps: [] }) } });
+    expect(body.verification.ok).toBe(false);
+  });
+
+  test.each([
+    ['a rejection shown as an approval', { 'steps.1.status': 'rejected' }],
+    ['another approver', { 'steps.0.decidedBy.name': 'Somebody Else' }],
+    ['an unreadable certificate', { 'steps.0.certPem': 'garbage' }],
+    ['a missing approver', { 'steps.0.decidedBy': null }],
+    ['an unreadable timestamp', { 'steps.0.tsToken': null }],
+    ['another closing time', { closedAt: new Date(0) }],
+  ])('%s is reported, not crashed on', async (_name, fields) => {
+    const { status, body } = await whenChanged(w.id(id), { $set: fields });
+    expect(status).toBe(200);
+    expect(body.verification.ok).toBe(false);
+  });
+
+  test('a withdrawn request is still a genuine record', async () => {
+    const { id: other } = (await sara.submit()).body;
+    await sara.post(`/api/requests/${other}/withdraw`);
+    expect((await sara.get(`/api/requests/${other}/verify`)).body.ok).toBe(true);
   });
 });
 

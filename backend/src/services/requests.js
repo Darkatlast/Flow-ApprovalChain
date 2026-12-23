@@ -233,38 +233,58 @@ export class Requests {
 
   // ---- Checking ----
 
-  /** Re-check everything from the stored evidence. Nothing here trusts a saved "verified" flag. */
+  /**
+   * Re-check everything from the stored evidence. Nothing here trusts a saved status or "verified" flag,
+   * and evidence too damaged to read is a failed check, not a server error.
+   */
   async verify(id) {
     const request = await this.get(id);
     const checks = [];
-    const add = (checkId, label, ok, detail) => checks.push({ id: checkId, label, ok: Boolean(ok), detail });
+    const add = async (checkId, label, check) => {
+      const { ok, detail } = await Promise.resolve().then(check).catch(() => ({ ok: false, detail: 'The stored evidence is not readable' }));
+      checks.push({ id: checkId, label, ok: Boolean(ok), detail });
+    };
+    const events = (await this.events.find({ target: String(request._id) }).sort({ seq: 1 }).toArray()).filter((e) => eventHash(e) === e.hash);
+    const logged = (matches) => events.some(matches);
 
-    const stored = await this.documents.findOne({ _id: request._id });
-    add('document', 'Document is unchanged', stored && sha256(stored.data.buffer) === request.document.sha256, `SHA-256 ${request.document.sha256}`);
-    add('content', 'Request details are unchanged', contentHash(request) === request.contentHash, `SHA-256 ${request.contentHash}`);
+    await add('document', 'Document is unchanged', async () => {
+      const stored = await this.documents.findOne({ _id: request._id });
+      return { ok: stored && sha256(stored.data.buffer) === request.document.sha256, detail: `SHA-256 ${request.document.sha256}` };
+    });
+    await add('content', 'Request details are unchanged', () => ({
+      ok: contentHash(request) === request.contentHash
+        && logged((e) => e.action === 'request.submitted' && e.details.contentHash === request.contentHash),
+      detail: `SHA-256 ${request.contentHash}`,
+    }));
 
     const decided = request.steps.filter((step) => step.decidedAt);
-    const target = String(request._id);
-    const events = await this.events.find({ target }).sort({ seq: 1 }).toArray();
     for (const [index, step] of decided.entries()) {
       const name = `Step ${index + 1}`;
-      const cert = new X509Certificate(step.certPem);
-      const inValidity = step.decidedAt >= new Date(cert.validFrom) && step.decidedAt <= new Date(cert.validTo);
-      const signed = signedPayload(request, index, step) === step.payload && inValidity
-        && verifySignature(step.certPem, step.payload, step.signature, this.keys.caPem);
-      add(`signature-${index}`, `${name}: signature by ${step.decidedBy.name}`, signed, `Certificate ${cert.serialNumber}`);
-
-      const digest = sha256(signatureBytes(step));
-      const stamp = await this.tsa.verify(digest, step.tsToken);
-      const close = stamp.ok && Math.abs(new Date(stamp.time) - step.decidedAt) < 5 * 60_000;
-      add(`timestamp-${index}`, `${name}: trusted timestamp`, close, stamp.time ?? 'No valid timestamp');
-
-      const logged = events.some((e) => e.details.signatureSha256 === digest && eventHash(e) === e.hash);
-      add(`audit-${index}`, `${name}: recorded in the audit chain`, logged, `Signature SHA-256 ${digest}`);
+      await add(`signature-${index}`, `${name}: signature by ${step.decidedBy?.name ?? 'nobody'}`, () => {
+        const cert = new X509Certificate(step.certPem);
+        const inValidity = step.decidedAt >= new Date(cert.validFrom) && step.decidedAt <= new Date(cert.validTo);
+        const ok = inValidity && cert.checkEmail(step.decidedBy.email) && signedPayload(request, index, step) === step.payload
+          && verifySignature(step.certPem, step.payload, step.signature, this.keys.caPem);
+        return { ok, detail: `Certificate ${cert.serialNumber}` };
+      });
+      await add(`timestamp-${index}`, `${name}: trusted timestamp`, async () => {
+        const stamp = await this.tsa.verify(sha256(signatureBytes(step)), step.tsToken);
+        const close = stamp.ok && stamp.time === step.tsTime && Math.abs(new Date(stamp.time) - step.decidedAt) < 5 * 60_000;
+        return { ok: close, detail: stamp.time ?? 'No valid timestamp' };
+      });
+      await add(`audit-${index}`, `${name}: recorded in the audit chain`, () => {
+        const digest = sha256(signatureBytes(step));
+        return { ok: logged((e) => e.details.signatureSha256 === digest), detail: `Signature SHA-256 ${digest}` };
+      });
     }
-
-    const everyone = [request.submittedBy.id, ...decided.flatMap((s) => [s.decidedBy.id, s.onBehalfOf?.id]).filter(Boolean)];
-    add('separation', 'Every step was decided by a different person', new Set(everyone).size === everyone.length, `${everyone.length} people involved`);
+    await add('separation', 'Every step was decided by a different person', () => {
+      const everyone = [request.submittedBy.id, ...decided.flatMap((s) => [s.decidedBy.id, s.onBehalfOf?.id]).filter(Boolean)];
+      return { ok: new Set(everyone).size === everyone.length, detail: `${everyone.length} people involved` };
+    });
+    await add('outcome', 'The outcome follows from the signed decisions', () => ({
+      ok: this.#outcomeHolds(request, decided, logged),
+      detail: `${decided.filter((s) => s.decision === 'approve').length} of ${request.steps.length} steps approved`,
+    }));
 
     const lastSeq = events.at(-1)?.seq ?? 0;
     const seal = request.closedAt && (await this.seals.findOne({ seq: { $gte: lastSeq } }, { sort: { seq: 1 } }));
@@ -272,5 +292,18 @@ export class Requests {
       ok: checks.every((c) => c.ok), checks, checkedAt: new Date(),
       seal: seal ? { seq: seal.seq, headHash: seal.headHash, time: seal.tsTime } : null,
     };
+  }
+
+  /** Work out what the status must be from the signed decisions, and compare it with what is stored. */
+  #outcomeHolds(request, decided, logged) {
+    const inOrder = decided.every((step, i) => step === request.steps[i] && (step.decision === 'approve' || i === decided.length - 1));
+    const shown = request.steps.every((step) =>
+      (step.decidedAt ? step.status === (step.decision === 'approve' ? 'approved' : 'rejected') : ['waiting', 'pending'].includes(step.status)));
+    const last = decided.at(-1);
+    let status = logged((e) => e.action === 'request.withdrawn') ? 'withdrawn' : 'pending';
+    if (last?.decision === 'reject') status = 'rejected';
+    else if (last && decided.length === request.steps.length) status = 'approved';
+    const closedOnTime = !['approved', 'rejected'].includes(status) || request.closedAt?.getTime() === last.decidedAt.getTime();
+    return inOrder && shown && closedOnTime && request.status === status;
   }
 }

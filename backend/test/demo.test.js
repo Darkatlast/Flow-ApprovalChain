@@ -6,8 +6,8 @@ import { ensureAdmin, seedDemo } from '../src/seed.js';
 import { createServices } from '../src/services/index.js';
 import { APP_MONGO_URL, MASTER_KEY, listen, resetDatabases, tempDir } from './helpers.js';
 
-const start = async (env) => {
-  await resetDatabases();
+const start = async (env, { keepData = false } = {}) => {
+  if (!keepData) await resetDatabases();
   const tsa = await createTsa(tempDir('tsa'));
   const tsaHttp = await listen(tsa.app);
   const services = await createServices(loadConfig({
@@ -56,6 +56,31 @@ describe('demo mode', () => {
     const user = await s.services.users.byEmail(manager.email);
     await expect(s.services.mfa.verifyTotp(user, manager.code)).resolves.not.toThrow();
   });
+});
+
+test('a demo database cannot be carried into real use, nor a real one into demo mode', async () => {
+  const real = { ADMIN_EMAIL: 'root@example.test', ADMIN_PASSWORD: 'a-long-unique-password' };
+  const demo = await start({ DEMO_MODE: 'true' });
+  await ensureAdmin(demo.services);
+  const reopened = await start(real, { keepData: true });
+  await expect(ensureAdmin(reopened.services)).rejects.toThrow(/demo accounts/);
+  await demo.close();
+  await reopened.close();
+
+  const live = await start(real);
+  await ensureAdmin(live.services);
+  const mixed = await start({ DEMO_MODE: 'true' }, { keepData: true });
+  await expect(ensureAdmin(mixed.services)).rejects.toThrow(/real accounts/);
+  await live.close();
+  await mixed.close();
+});
+
+test('sample data that was interrupted halfway says how to recover', async () => {
+  const s = await start({ DEMO_MODE: 'true' });
+  await ensureAdmin(s.services);
+  await s.services.db.main.collection('meta').insertOne({ _id: 'demo-started' });
+  await expect(seedDemo(s.services)).rejects.toThrow(/down -v/);
+  await s.close();
 });
 
 test('outside demo mode there are no demo routes, accounts or passwords', async () => {
